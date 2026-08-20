@@ -38,8 +38,8 @@ export default function PdfViewer({ url, header }: { url: string; header?: React
     containerWidth != null ? Math.max(200, containerWidth - 16) : undefined;
 
   return (
-    <div className="doc-viewer vb-card min-w-0 overflow-hidden !p-0">
-      {header && <div className="px-3 py-2">{header}</div>}
+    <div className="doc-viewer vb-card relative z-0 isolate min-w-0 overflow-hidden !p-0">
+      {header && <div className="px-3 py-2 lg:hidden">{header}</div>}
       <div
         ref={containerRef}
         className="max-h-[calc(100vh-11rem)] overflow-y-auto bg-slate-50 p-2 dark:bg-slate-900"

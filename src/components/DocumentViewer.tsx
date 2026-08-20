@@ -106,13 +106,13 @@ export function DocumentViewer({
   }, [documentId]);
 
   const headerRow = header ? (
-    <div className="flex min-w-0 flex-nowrap items-center justify-between gap-2 overflow-hidden">
+    <div className="flex min-w-0 flex-nowrap items-center justify-between gap-2 overflow-hidden lg:hidden">
       {header}
     </div>
   ) : null;
 
   const headerRowBordered = header ? (
-    <div className="mb-4 flex min-w-0 flex-nowrap items-center justify-between gap-2 overflow-hidden border-b border-slate-200 pb-3 dark:border-slate-700">
+    <div className="mb-4 flex min-w-0 flex-nowrap items-center justify-between gap-2 overflow-hidden border-b border-slate-200 pb-3 dark:border-slate-700 lg:hidden">
       {header}
     </div>
   ) : null;

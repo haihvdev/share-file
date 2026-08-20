@@ -39,26 +39,59 @@ function DocListItem({
   const meta = doc.fileName
     ? `${doc.fileName}${doc.fileSize ? ` · ${formatBytes(doc.fileSize)}` : ""}`
     : "";
+  const selected = doc.id === selectedId;
+
+  function selectDoc(e: React.MouseEvent) {
+    e.preventDefault();
+    onSelect(doc.id);
+  }
 
   return (
-    <a
-      href={`/r/${repoSlug}?doc=${doc.id}`}
-      onClick={(e) => {
-        e.preventDefault();
-        onSelect(doc.id);
-      }}
-      aria-current={doc.id === selectedId ? "true" : undefined}
+    <div
       className={cn(
-        "block min-w-0 max-w-full overflow-hidden rounded-md border border-transparent p-3 transition hover:border-blue-300 hover:bg-blue-50/60 dark:hover:border-slate-600 dark:hover:bg-slate-800/50",
-        doc.id === selectedId &&
-          "border-blue-400 bg-blue-50 font-medium text-blue-950 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100",
+        "group relative isolate min-w-0 max-w-full rounded-md border border-transparent p-3 transition",
+        selected
+          ? "z-30 border-blue-400 bg-blue-50 font-medium text-blue-950 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+          : "hover:z-30 hover:border-blue-300 hover:bg-blue-50/60 dark:hover:border-slate-600 dark:hover:bg-slate-800/50",
       )}
     >
-      <p className="truncate text-sm font-medium" title={doc.title}>{doc.title}</p>
-      {meta && (
-        <p className="mt-0.5 truncate text-xs text-slate-500" title={meta}>{meta}</p>
-      )}
-    </a>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 gap-y-0.5">
+        <a
+          href={`/r/${repoSlug}?doc=${doc.id}`}
+          onClick={selectDoc}
+          aria-current={selected ? "true" : undefined}
+          className="min-w-0 truncate text-sm font-medium"
+          title={doc.title}
+        >
+          {doc.title}
+        </a>
+        <div className="relative z-40 hidden items-center gap-0.5 self-center lg:flex">
+          <ShareLinkButton
+            path={`/r/${repoSlug}?doc=${doc.id}`}
+            name={doc.title}
+            label={null}
+          />
+          <a
+            href={`/api/documents/${doc.id}/download`}
+            aria-label={`Tải ${doc.title} về máy`}
+            className="vb-btn-icon"
+            title="Tải về máy"
+          >
+            <Download className="size-4" aria-hidden />
+          </a>
+        </div>
+        {meta && (
+          <a
+            href={`/r/${repoSlug}?doc=${doc.id}`}
+            onClick={selectDoc}
+            className="col-start-1 min-w-0 truncate text-xs text-slate-500"
+            title={meta}
+          >
+            {meta}
+          </a>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -278,18 +311,20 @@ export function RepositoryBrowser({
   return (
     <div className="min-w-0 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6">
       <aside
-        className="vb-card hidden min-w-0 max-w-full overflow-hidden lg:sticky lg:top-24 lg:block lg:w-[300px] lg:max-w-[300px] lg:shrink-0 lg:max-h-[calc(100vh-7rem)] lg:overflow-x-hidden lg:overflow-y-auto"
+        className="vb-card hidden min-w-0 max-w-full lg:sticky lg:top-24 lg:block lg:w-[300px] lg:max-w-[300px] lg:shrink-0"
         aria-label="Danh sách tài liệu"
       >
-        <SidebarContent
-          folderTree={folderTree}
-          folderId={folderId}
-          onFolderSelect={selectFolder}
-          visibleDocs={visibleDocs}
-          repoSlug={repoSlug}
-          selectedId={selectedId}
-          onSelect={select}
-        />
+        <div className="max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain">
+          <SidebarContent
+            folderTree={folderTree}
+            folderId={folderId}
+            onFolderSelect={selectFolder}
+            visibleDocs={visibleDocs}
+            repoSlug={repoSlug}
+            selectedId={selectedId}
+            onSelect={select}
+          />
+        </div>
       </aside>
 
       {!selected && (
@@ -298,15 +333,17 @@ export function RepositoryBrowser({
           aria-label="Danh sách tài liệu"
           data-folder-picker-anchor
         >
-          <div className="border-b border-slate-200 pb-3 dark:border-slate-700">
-            <MobileFolderPicker
-              tree={folderTree}
-              selectedId={folderId}
-              onSelect={selectFolder}
-              documentCounts={documentCounts}
-              rootLabel="Gốc kho"
-            />
-          </div>
+          {folderTree.length > 0 && (
+            <div className="border-b border-slate-200 pb-3 dark:border-slate-700">
+              <MobileFolderPicker
+                tree={folderTree}
+                selectedId={folderId}
+                onSelect={selectFolder}
+                documentCounts={documentCounts}
+                rootLabel="Gốc kho"
+              />
+            </div>
+          )}
           <SidebarContent
             folderTree={folderTree}
             folderId={folderId}
@@ -327,25 +364,27 @@ export function RepositoryBrowser({
             documentId={selected.id}
             fileName={selected.fileName ?? "file"}
             header={
-              <>
+              <div className="flex min-w-0 w-full items-center justify-between gap-2">
                 <div
-                  className="flex min-w-0 flex-1 items-center gap-2 lg:hidden"
+                  className="flex min-w-0 flex-1 items-center gap-2"
                   data-folder-picker-anchor
                 >
-                  <MobileFolderPicker
-                    tree={folderTree}
-                    selectedId={folderId}
-                    onSelect={selectFolder}
-                    documentCounts={documentCounts}
-                    rootLabel="Gốc kho"
-                  />
+                  {folderTree.length > 0 && (
+                    <MobileFolderPicker
+                      tree={folderTree}
+                      selectedId={folderId}
+                      onSelect={selectFolder}
+                      documentCounts={documentCounts}
+                      rootLabel="Gốc kho"
+                    />
+                  )}
                   <MobileFileMenu
                     documents={visibleDocs}
                     selectedId={selectedId}
                     onSelect={select}
                   />
                 </div>
-                <div className="flex shrink-0 items-center gap-2 lg:ml-auto">
+                <div className="flex shrink-0 items-center gap-2">
                   <a
                     href={`/api/documents/${selected.id}/download`}
                     aria-label="Tải tài liệu này về máy"
@@ -360,7 +399,7 @@ export function RepositoryBrowser({
                     label={null}
                   />
                 </div>
-              </>
+              </div>
             }
           />
         ) : (

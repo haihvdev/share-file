@@ -81,6 +81,18 @@ body {
   @apply rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300;
 }
 
+/* Hộp thoại chia sẻ — luôn trên cùng */
+.share-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(2 6 23 / 0.6);
+}
+
 /* Document viewer */
 .doc-viewer pre {
   @apply overflow-auto rounded-md bg-slate-50 p-4 text-sm dark:bg-slate-900;

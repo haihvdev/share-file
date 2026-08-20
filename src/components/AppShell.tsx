@@ -5,6 +5,7 @@ import { SessionProvider } from "next-auth/react";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { CadastralBackground } from "@/components/CadastralBackground";
 import { Header } from "@/components/Header";
+import { ShareLinkProvider } from "@/components/ShareLinkProvider";
 import { cn } from "@/lib/utils";
 
 function isFullWidthRoute(pathname: string) {
@@ -41,7 +42,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
       <ThemeProvider>
-        <ShellLayout>{children}</ShellLayout>
+        <ShareLinkProvider>
+          <ShellLayout>{children}</ShellLayout>
+        </ShareLinkProvider>
       </ThemeProvider>
     </SessionProvider>
   );
