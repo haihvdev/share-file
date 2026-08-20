@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum DocumentVisibility {
+  PUBLIC
+  INTERNAL
+}
+
+enum DocumentSource {
+  UPLOAD
+  EXTERNAL
+}
+
+enum LinkTargetType {
+  DOCUMENT
+  REPOSITORY
+  EXTERNAL
+}
+
+enum InternalAccessRuleType {
+  EMAIL
+  DOMAIN
+}
+
+model User {
+  id          String   @id @default(cuid())
+  keycloakId  String   @unique
+  email       String   @unique
+  name        String?
+  role        Role     @default(USER)
+  isInternal  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  repositories        Repository[]
+  documents           Document[]
+  shareLinks          ShareLink[]
+  internalAccessRules InternalAccessRule[]
+}
+
+model InternalAccessRule {
+  id          String               @id @default(cuid())
+  ruleType    InternalAccessRuleType
+  pattern     String
+  description String?
+  isActive    Boolean              @default(true)
+  createdById String
+  createdBy   User                 @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@unique([ruleType, pattern])
+}
+
+model Repository {
+  id          String             @id @default(cuid())
+  slug        String             @unique
+  name        String
+  description String?
+  visibility  DocumentVisibility @default(INTERNAL)
+  ownerId     String
+  owner       User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  documents   Document[]
+  shareLinks  ShareLink[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model Document {
+  id           String             @id @default(cuid())
+  title        String
+  description  String?
+  visibility   DocumentVisibility @default(INTERNAL)
+  source       DocumentSource     @default(UPLOAD)
+  mimeType     String?
+  fileName     String?
+  fileSize     Int?
+  s3Key        String?
+  externalUrl  String?
+  repositoryId String?
+  repository   Repository?        @relation(fields: [repositoryId], references: [id], onDelete: SetNull)
+  uploaderId   String
+  uploader     User               @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  shareLinks   ShareLink[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+}
+
+model ShareLink {
+  id           String         @id @default(cuid())
+  slug         String         @unique
+  title        String?
+  description  String?
+  targetType   LinkTargetType
+  documentId   String?
+  document     Document?      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  repositoryId String?
+  repository   Repository?    @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  externalUrl  String?
+  isActive     Boolean        @default(true)
+  expiresAt    DateTime?
+  creatorId    String
+  creator      User           @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+/// Fallback log khi không có Elasticsearch / MongoDB
+model AppEvent {
+  id        String   @id @default(cuid())
+  level     String
+  category  String
+  message   String
+  userId    String?
+  email     String?
+  metadata  String?
+  createdAt DateTime @default(now())
+}

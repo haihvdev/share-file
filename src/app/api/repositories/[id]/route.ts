@@ -1,0 +1,121 @@
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { canManageContent, canViewRepository } from "@/lib/permissions";
+import { slugify } from "@/lib/utils";
+
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const session = await auth();
+  const user = session?.user ?? null;
+  const { id } = await params;
+
+  const repo = await prisma.repository.findUnique({
+    where: { id },
+    include: {
+      _count: { select: { documents: true, shareLinks: true } },
+      owner: { select: { name: true, email: true } },
+      documents: {
+        orderBy: { updatedAt: "desc" },
+        include: {
+          uploader: { select: { name: true, email: true } },
+        },
+      },
+    },
+  });
+
+  if (!repo) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+  if (!canViewRepository(repo, user)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  return NextResponse.json(repo);
+}
+
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!canManageContent(session.user)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const { id } = await params;
+  const repo = await prisma.repository.findUnique({ where: { id } });
+  if (!repo) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  const body = await request.json();
+  const name = body.name !== undefined ? String(body.name).trim() : undefined;
+  const description =
+    body.description !== undefined
+      ? body.description
+        ? String(body.description).trim()
+        : null
+      : undefined;
+  const visibility =
+    body.visibility === "PUBLIC" || body.visibility === "INTERNAL"
+      ? body.visibility
+      : undefined;
+
+  let slug = undefined as string | undefined;
+  if (body.slug !== undefined) {
+    slug = slugify(String(body.slug));
+    const existing = await prisma.repository.findFirst({
+      where: { slug, NOT: { id } },
+    });
+    if (existing) {
+      return NextResponse.json({ error: "Slug đã tồn tại" }, { status: 409 });
+    }
+  }
+
+  const updated = await prisma.repository.update({
+    where: { id },
+    data: {
+      ...(name ? { name } : {}),
+      ...(description !== undefined ? { description } : {}),
+      ...(visibility ? { visibility } : {}),
+      ...(slug ? { slug } : {}),
+    },
+  });
+
+  if (visibility) {
+    await prisma.document.updateMany({
+      where: { repositoryId: id },
+      data: { visibility },
+    });
+  }
+
+  return NextResponse.json(updated);
+}
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!canManageContent(session.user)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const { id } = await params;
+  const repo = await prisma.repository.findUnique({ where: { id } });
+  if (!repo) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  await prisma.repository.delete({ where: { id } });
+  return NextResponse.json({ ok: true });
+}
