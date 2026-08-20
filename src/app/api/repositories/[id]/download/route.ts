@@ -3,6 +3,7 @@ import { ZipArchive } from "archiver";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { loadDocumentBuffer } from "@/lib/documents";
+import { resolveFolderPath } from "@/lib/folders";
 import { prisma } from "@/lib/prisma";
 import { canViewDocument, canViewRepository } from "@/lib/permissions";
 import { sanitizeFileName } from "@/app/api/documents/[id]/download/route";
@@ -19,7 +20,10 @@ export async function GET(
     where: { id },
     include: {
       shareRules: { select: { ruleType: true, pattern: true } },
-      documents: { orderBy: { updatedAt: "desc" } },
+      documents: { orderBy: { title: "asc" } },
+      folders: {
+        select: { id: true, name: true, parentId: true, repositoryId: true },
+      },
     },
   });
   if (!repo) {
@@ -28,6 +32,8 @@ export async function GET(
   if (!canViewRepository(repo, user)) {
     return NextResponse.json({ error: "Không có quyền tải" }, { status: 403 });
   }
+
+  const folderById = new Map(repo.folders.map((f) => [f.id, f]));
 
   const downloadable = repo.documents.filter(
     (doc) => doc.s3Key && canViewDocument(doc, user, repo),
@@ -44,7 +50,11 @@ export async function GET(
   const usedNames = new Set<string>();
 
   for (const doc of downloadable) {
-    let name = sanitizeFileName(doc.fileName);
+    const folderPath = resolveFolderPath(doc.folderId, folderById);
+    let name = folderPath
+      ? `${folderPath}/${sanitizeFileName(doc.fileName)}`
+      : sanitizeFileName(doc.fileName);
+
     if (usedNames.has(name)) {
       const dot = name.lastIndexOf(".");
       const stem = dot > 0 ? name.slice(0, dot) : name;

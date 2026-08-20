@@ -17,6 +17,7 @@ export async function GET(request: Request) {
   const user = session?.user ?? null;
   const { searchParams } = new URL(request.url);
   const repositoryId = searchParams.get("repositoryId") ?? undefined;
+  const folderIdParam = searchParams.get("folderId");
   const visibility = searchParams.get("visibility") as
     | "PUBLIC"
     | "INTERNAL"
@@ -28,6 +29,11 @@ export async function GET(request: Request) {
     ...(visibility === "PUBLIC" || visibility === "INTERNAL"
       ? { visibility }
       : {}),
+    ...(folderIdParam === "__root__" || folderIdParam === ""
+      ? { folderId: null }
+      : folderIdParam
+        ? { folderId: folderIdParam }
+        : {}),
   };
 
   const documents = await prisma.document.findMany({
@@ -36,9 +42,10 @@ export async function GET(request: Request) {
       repository: {
         select: { id: true, name: true, slug: true, visibility: true },
       },
+      folder: { select: { id: true, name: true, parentId: true } },
       uploader: { select: { name: true, email: true } },
     },
-    orderBy: { updatedAt: "desc" },
+    orderBy: [{ title: "asc" }, { updatedAt: "desc" }],
   });
 
   return NextResponse.json(documents);
@@ -60,6 +67,11 @@ export async function POST(request: Request) {
   const file = formData.get("file");
   const repositoryId = String(formData.get("repositoryId") ?? "").trim();
   const title = String(formData.get("title") ?? "").trim();
+  const folderIdRaw = formData.get("folderId");
+  const folderId =
+    folderIdRaw && String(folderIdRaw).trim()
+      ? String(folderIdRaw).trim()
+      : null;
 
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Thiếu file tải lên" }, { status: 400 });
@@ -97,6 +109,18 @@ export async function POST(request: Request) {
     );
   }
 
+  if (folderId) {
+    const folder = await prisma.folder.findFirst({
+      where: { id: folderId, repositoryId },
+    });
+    if (!folder) {
+      return NextResponse.json(
+        { error: "Thư mục không hợp lệ" },
+        { status: 400 },
+      );
+    }
+  }
+
   const buffer = Buffer.from(await file.arrayBuffer());
   const s3Key = buildS3Key(session.user.id, file.name);
   await uploadToS3(s3Key, buffer, file.type || "application/octet-stream");
@@ -111,15 +135,17 @@ export async function POST(request: Request) {
       source: "UPLOAD",
       s3Key,
       repositoryId: repository.id,
+      folderId,
       uploaderId: session.user.id,
     },
     include: {
       repository: {
         select: { id: true, name: true, slug: true, visibility: true },
       },
+      folder: { select: { id: true, name: true, parentId: true } },
       uploader: { select: { name: true, email: true } },
     },
   });
 
   return NextResponse.json(document, { status: 201 });
-}
+}

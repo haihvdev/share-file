@@ -4,6 +4,7 @@ import { RepositoryBrowser, type BrowserDocument } from "@/components/Repository
 import { ShareLinkButton } from "@/components/ShareLinkButton";
 import { VisibilityBadge } from "@/components/VisibilityBadge";
 import { auth } from "@/lib/auth";
+import { buildFolderTree } from "@/lib/folders";
 import { prisma } from "@/lib/prisma";
 import { canViewDocument, canViewRepository } from "@/lib/permissions";
 
@@ -23,7 +24,11 @@ export default async function RepositoryPage({
     where: { slug },
     include: {
       shareRules: { select: { ruleType: true, pattern: true } },
-      documents: { orderBy: { updatedAt: "desc" } },
+      documents: { orderBy: { title: "asc" } },
+      folders: {
+        select: { id: true, name: true, parentId: true, repositoryId: true },
+        orderBy: { name: "asc" },
+      },
     },
   });
 
@@ -36,7 +41,9 @@ export default async function RepositoryPage({
       title: d.title,
       fileName: d.fileName,
       fileSize: d.fileSize,
+      folderId: d.folderId,
     }));
+  const folderTree = buildFolderTree(repo.folders);
   const initialDocId = doc && documents.some((d) => d.id === doc) ? doc : null;
 
   return (
@@ -61,7 +68,12 @@ export default async function RepositoryPage({
       {documents.length === 0 ? (
         <p className="vb-card text-sm text-slate-600">Kho chưa có tài liệu.</p>
       ) : (
-        <RepositoryBrowser repoSlug={repo.slug} documents={documents} initialDocId={initialDocId} />
+        <RepositoryBrowser
+          repoSlug={repo.slug}
+          documents={documents}
+          folderTree={folderTree}
+          initialDocId={initialDocId}
+        />
       )}
     </div>
   );

@@ -79,10 +79,26 @@ model Repository {
   ownerId     String
   owner       User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   documents   Document[]
+  folders     Folder[]
   shareLinks  ShareLink[]
   shareRules  RepositoryShareRule[]
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
+}
+
+model Folder {
+  id           String     @id @default(cuid())
+  name         String
+  repositoryId String
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  parentId     String?
+  parent       Folder?    @relation("FolderTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children     Folder[]   @relation("FolderTree")
+  documents    Document[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([repositoryId, parentId])
 }
 
 model RepositoryShareRule {
@@ -109,6 +125,8 @@ model Document {
   externalUrl  String?
   repositoryId String?
   repository   Repository?        @relation(fields: [repositoryId], references: [id], onDelete: SetNull)
+  folderId     String?
+  folder       Folder?            @relation(fields: [folderId], references: [id], onDelete: SetNull)
   uploaderId   String
   uploader     User               @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
   shareLinks   ShareLink[]

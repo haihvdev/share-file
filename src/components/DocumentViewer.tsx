@@ -106,7 +106,13 @@ export function DocumentViewer({
   }, [documentId]);
 
   const headerRow = header ? (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-700">
+    <div className="flex min-w-0 flex-nowrap items-center justify-between gap-2 overflow-hidden">
+      {header}
+    </div>
+  ) : null;
+
+  const headerRowBordered = header ? (
+    <div className="mb-4 flex min-w-0 flex-nowrap items-center justify-between gap-2 overflow-hidden border-b border-slate-200 pb-3 dark:border-slate-700">
       {header}
     </div>
   ) : null;
@@ -122,7 +128,7 @@ export function DocumentViewer({
   if (error) {
     return (
       <div className="vb-card border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-        {headerRow}
+        {headerRowBordered}
         {error}
       </div>
     );
@@ -135,7 +141,7 @@ export function DocumentViewer({
   if (ext === "txt" && content !== null) {
     return (
       <div className="doc-viewer vb-card min-w-0">
-        {headerRow}
+        {headerRowBordered}
         <pre className="whitespace-pre-wrap break-words">{content}</pre>
       </div>
     );
@@ -144,9 +150,7 @@ export function DocumentViewer({
   if ((ext === "docx" || ext === "doc" || ext === "xlsx" || ext === "xls") && content) {
     return (
       <div className="doc-viewer vb-card min-w-0 prose prose-slate max-w-none overflow-x-auto dark:prose-invert">
-        <div className="not-prose mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-700">
-          {header}
-        </div>
+        {headerRowBordered}
         <div dangerouslySetInnerHTML={{ __html: content }} />
       </div>
     );
@@ -154,7 +158,7 @@ export function DocumentViewer({
 
   return (
     <div className="vb-card text-center">
-      {headerRow}
+      {headerRowBordered}
       <p className="text-slate-600 dark:text-slate-300">
         Không thể xem trước định dạng này ({mimeType ?? ext}).
       </p>

@@ -71,11 +71,7 @@ export function ShareLinkButton({ path, name, label = "Chia sẻ liên kết" }:
         onClick={openDialog}
         aria-label={`Chia sẻ liên kết ${name}`}
         title={`Chia sẻ liên kết ${name}`}
-        className={cn(
-          iconOnly
-            ? "inline-flex rounded-md p-2 text-blue-600 transition hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-500/10"
-            : "vb-btn-secondary gap-1.5 text-sm",
-        )}
+        className={cn(iconOnly ? "vb-btn-icon" : "vb-btn-secondary gap-1.5 text-sm")}
       >
         <Link2 className="size-4" aria-hidden />
         {!iconOnly && label}
