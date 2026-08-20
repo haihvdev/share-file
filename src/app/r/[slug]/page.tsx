@@ -1,50 +1,67 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FileArchive } from "lucide-react";
+import { RepositoryBrowser, type BrowserDocument } from "@/components/RepositoryBrowser";
+import { ShareLinkButton } from "@/components/ShareLinkButton";
 import { VisibilityBadge } from "@/components/VisibilityBadge";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { canViewRepository } from "@/lib/permissions";
-import { formatBytes } from "@/lib/utils";
+import { canViewDocument, canViewRepository } from "@/lib/permissions";
 
 export default async function RepositoryPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ doc?: string }>;
 }) {
   const { slug } = await params;
+  const { doc } = await searchParams;
   const session = await auth();
   const user = session?.user ?? null;
 
   const repo = await prisma.repository.findUnique({
     where: { slug },
-    include: { documents: { orderBy: { updatedAt: "desc" } } },
+    include: {
+      shareRules: { select: { ruleType: true, pattern: true } },
+      documents: { orderBy: { updatedAt: "desc" } },
+    },
   });
 
   if (!repo || !canViewRepository(repo, user)) notFound();
 
+  const documents: BrowserDocument[] = repo.documents
+    .filter((d) => canViewDocument(d, user, repo))
+    .map((d) => ({
+      id: d.id,
+      title: d.title,
+      fileName: d.fileName,
+      fileSize: d.fileSize,
+    }));
+  const initialDocId = doc && documents.some((d) => d.id === doc) ? doc : null;
+
   return (
     <div>
-      <section className="mb-8">
+      <section className="mb-6">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold">{repo.name}</h1>
           <VisibilityBadge visibility={repo.visibility} />
+          <ShareLinkButton path={`/r/${repo.slug}`} name={repo.name} />
+          {documents.length > 0 && (
+            <a
+              href={`/api/repositories/${repo.id}/download`}
+              className="vb-btn-secondary gap-1.5 text-sm"
+              title="Tải toàn bộ kho dưới dạng ZIP"
+            >
+              <FileArchive className="size-4" aria-hidden /> Tải ZIP
+            </a>
+          )}
         </div>
         {repo.description && <p className="text-sm text-slate-600">{repo.description}</p>}
       </section>
-      {repo.documents.length === 0 ? (
+      {documents.length === 0 ? (
         <p className="vb-card text-sm text-slate-600">Kho chưa có tài liệu.</p>
       ) : (
-        <div className="grid gap-3">
-          {repo.documents.map((doc) => (
-            <Link key={doc.id} href={`/d/${doc.id}`} className="vb-card block transition hover:border-blue-300">
-              <h2 className="font-medium">{doc.title}</h2>
-              <p className="mt-1 text-xs text-slate-500">
-                {doc.fileName}
-                {doc.fileSize ? ` · ${formatBytes(doc.fileSize)}` : ""}
-              </p>
-            </Link>
-          ))}
-        </div>
+        <RepositoryBrowser repoSlug={repo.slug} documents={documents} initialDocId={initialDocId} />
       )}
     </div>
   );

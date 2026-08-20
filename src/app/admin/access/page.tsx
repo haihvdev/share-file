@@ -21,15 +21,7 @@ export default async function AccessAdminPage() {
           Người dùng nội bộ
         </h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-          Super admin được cấu hình qua biến môi trường{" "}
-          <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">
-            SUPER_ADMIN_EMAILS
-          </code>{" "}
-          hoặc file{" "}
-          <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">
-            access.config.json
-          </code>{" "}
-          khi triển khai Docker.
+          Cấp quyền truy cập nội bộ cho người dùng.
         </p>
       </div>
 

@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { VisibilityBadge } from "@/components/VisibilityBadge";
+import { RepositoryCard } from "@/components/RepositoryCard";
 import { prisma } from "@/lib/prisma";
 
 export default async function PublicPage() {
@@ -21,14 +20,7 @@ export default async function PublicPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {repositories.map((repo) => (
-            <Link key={repo.id} href={`/r/${repo.slug}`} className="vb-card transition hover:border-blue-300">
-              <div className="mb-2 flex items-center gap-2">
-                <h2 className="font-semibold">{repo.name}</h2>
-                <VisibilityBadge visibility={repo.visibility} />
-              </div>
-              {repo.description && <p className="text-sm text-slate-600">{repo.description}</p>}
-              <p className="mt-3 text-xs text-slate-500">{repo._count.documents} tài liệu</p>
-            </Link>
+            <RepositoryCard key={repo.id} repo={repo} />
           ))}
         </div>
       )}

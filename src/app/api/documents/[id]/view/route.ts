@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { loadDocumentBuffer, renderDocumentContent } from "@/lib/documents";
-import { prisma } from "@/lib/prisma";
+import { findDocumentWithRepositoryAccess } from "@/lib/document-access";
 import { canViewDocument } from "@/lib/permissions";
 import { getExtension } from "@/lib/utils";
 
@@ -13,11 +13,11 @@ export async function GET(
   const user = session?.user ?? null;
   const { id } = await params;
 
-  const document = await prisma.document.findUnique({ where: { id } });
+  const document = await findDocumentWithRepositoryAccess(id);
   if (!document) {
     return NextResponse.json({ error: "Không tìm thấy tài liệu" }, { status: 404 });
   }
-  if (!canViewDocument(document, user)) {
+  if (!canViewDocument(document, user, document.repository)) {
     return NextResponse.json({ error: "Không có quyền xem" }, { status: 403 });
   }
   if (!document.s3Key) {

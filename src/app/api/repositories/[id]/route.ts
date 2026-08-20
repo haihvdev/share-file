@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canManageContent, canViewRepository } from "@/lib/permissions";
+import { repositoryShareInclude } from "@/lib/repositories";
 import { slugify } from "@/lib/utils";
 
 export async function GET(
@@ -15,6 +16,7 @@ export async function GET(
   const repo = await prisma.repository.findUnique({
     where: { id },
     include: {
+      ...repositoryShareInclude,
       _count: { select: { documents: true, shareLinks: true } },
       owner: { select: { name: true, email: true } },
       documents: {
@@ -69,29 +71,31 @@ export async function PATCH(
 
   let slug = undefined as string | undefined;
   if (body.slug !== undefined) {
-    slug = slugify(String(body.slug));
-    const existing = await prisma.repository.findFirst({
-      where: { slug, NOT: { id } },
+    const nextSlug = slugify(String(body.slug));
+    const clash = await prisma.repository.findFirst({
+      where: { slug: nextSlug, NOT: { id } },
     });
-    if (existing) {
+    if (clash) {
       return NextResponse.json({ error: "Slug đã tồn tại" }, { status: 409 });
     }
+    slug = nextSlug;
   }
 
   const updated = await prisma.repository.update({
     where: { id },
     data: {
-      ...(name ? { name } : {}),
-      ...(description !== undefined ? { description } : {}),
-      ...(visibility ? { visibility } : {}),
-      ...(slug ? { slug } : {}),
+      name,
+      description,
+      visibility,
+      slug,
     },
+    include: repositoryShareInclude,
   });
 
-  if (visibility) {
+  if (visibility === "PUBLIC") {
     await prisma.document.updateMany({
       where: { repositoryId: id },
-      data: { visibility },
+      data: { visibility: "PUBLIC" },
     });
   }
 

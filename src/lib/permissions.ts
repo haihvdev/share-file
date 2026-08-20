@@ -1,4 +1,9 @@
 import type { Document, DocumentVisibility, Repository, Role, User } from "@/generated/prisma/client";
+import {
+  canViewDocumentWithRepository,
+  canViewRepositoryWithShare,
+  type RepositoryWithShare,
+} from "@/lib/repository-share";
 
 export function isSuperAdmin(user?: Pick<User, "role"> | null): boolean {
   return user?.role === "SUPER_ADMIN";
@@ -17,23 +22,20 @@ export function isInternalUser(
 }
 
 export function canViewDocument(
-  doc: Pick<Document, "visibility" | "uploaderId">,
-  user?: Pick<User, "id" | "role" | "isInternal"> | null,
+  doc: Pick<Document, "visibility" | "uploaderId" | "repositoryId">,
+  user?: Pick<User, "id" | "role" | "isInternal"> & { email?: string | null } | null,
+  repo?: RepositoryWithShare | null,
 ): boolean {
-  if (doc.visibility === "PUBLIC") return true;
-  if (!user) return false;
-  if (isAdmin(user)) return true;
-  return Boolean(user.isInternal);
+  return canViewDocumentWithRepository(doc, user, repo);
 }
 
 export function canViewRepository(
-  repo: Pick<Repository, "visibility" | "ownerId">,
-  user?: Pick<User, "id" | "role" | "isInternal"> | null,
+  repo: Pick<Repository, "visibility" | "ownerId" | "shareScope"> & {
+    shareRules?: RepositoryWithShare["shareRules"];
+  },
+  user?: Pick<User, "id" | "role" | "isInternal"> & { email?: string | null } | null,
 ): boolean {
-  if (repo.visibility === "PUBLIC") return true;
-  if (!user) return false;
-  if (isAdmin(user)) return true;
-  return Boolean(user.isInternal);
+  return canViewRepositoryWithShare(repo, user);
 }
 
 export function canManage(
@@ -65,7 +67,7 @@ export function visibilityLabel(visibility: DocumentVisibility): string {
 export function roleLabel(role: Role): string {
   switch (role) {
     case "SUPER_ADMIN":
-      return "Super Admin";
+      return "Quản trị tối cao";
     case "ADMIN":
       return "Quản trị";
     default:

@@ -1,7 +1,18 @@
 import type { InternalAccessRule, Role } from "@/generated/prisma/client";
+import {
+  matchesInternalAccessRule,
+  normalizeDomainPattern,
+  normalizeEmailPattern,
+} from "@/lib/access-patterns";
 import { prisma } from "@/lib/prisma";
 import { getAccessConfig, isSuperAdminEmail } from "@/lib/access-config";
 import { cacheDelPattern, cacheGet, cacheSet } from "@/lib/infra";
+
+export {
+  matchesInternalAccessRule,
+  normalizeDomainPattern,
+  normalizeEmailPattern,
+} from "@/lib/access-patterns";
 
 const RULES_CACHE_KEY = "internal-access-rules";
 const RULES_CACHE_TTL = 300;
@@ -12,39 +23,6 @@ type CachedRule = Pick<InternalAccessRule, "ruleType" | "pattern" | "isActive">;
 export interface ResolvedAccess {
   role: Role;
   isInternal: boolean;
-}
-
-/** Chuẩn hóa pattern domain: `*@haihv.vn` hoặc `@haihv.vn` → `@haihv.vn` */
-export function normalizeDomainPattern(pattern: string): string {
-  const trimmed = pattern.trim().toLowerCase();
-  if (trimmed.startsWith("*")) {
-    return trimmed.slice(1);
-  }
-  if (!trimmed.startsWith("@")) {
-    return `@${trimmed}`;
-  }
-  return trimmed;
-}
-
-/** Chuẩn hóa email cụ thể */
-export function normalizeEmailPattern(pattern: string): string {
-  return pattern.trim().toLowerCase();
-}
-
-export function matchesInternalAccessRule(
-  email: string,
-  rule: Pick<InternalAccessRule, "ruleType" | "pattern" | "isActive">,
-): boolean {
-  if (!rule.isActive) return false;
-
-  const normalizedEmail = email.trim().toLowerCase();
-
-  if (rule.ruleType === "EMAIL") {
-    return normalizedEmail === normalizeEmailPattern(rule.pattern);
-  }
-
-  const domainSuffix = normalizeDomainPattern(rule.pattern);
-  return normalizedEmail.endsWith(domainSuffix);
 }
 
 async function getActiveInternalRules(): Promise<CachedRule[]> {

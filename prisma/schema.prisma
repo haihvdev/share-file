@@ -34,6 +34,11 @@ enum InternalAccessRuleType {
   DOMAIN
 }
 
+enum RepositoryShareScope {
+  ALL_INTERNAL
+  RESTRICTED
+}
+
 model User {
   id          String   @id @default(cuid())
   keycloakId  String   @unique
@@ -51,31 +56,44 @@ model User {
 }
 
 model InternalAccessRule {
-  id          String               @id @default(cuid())
+  id          String                 @id @default(cuid())
   ruleType    InternalAccessRuleType
   pattern     String
   description String?
-  isActive    Boolean              @default(true)
+  isActive    Boolean                @default(true)
   createdById String
-  createdBy   User                 @relation(fields: [createdById], references: [id], onDelete: Cascade)
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
+  createdBy   User                   @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
 
   @@unique([ruleType, pattern])
 }
 
 model Repository {
-  id          String             @id @default(cuid())
-  slug        String             @unique
+  id          String               @id @default(cuid())
+  slug        String               @unique
   name        String
   description String?
-  visibility  DocumentVisibility @default(INTERNAL)
+  visibility  DocumentVisibility   @default(INTERNAL)
+  shareScope  RepositoryShareScope @default(ALL_INTERNAL)
   ownerId     String
-  owner       User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner       User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   documents   Document[]
   shareLinks  ShareLink[]
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+  shareRules  RepositoryShareRule[]
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+}
+
+model RepositoryShareRule {
+  id           String                 @id @default(cuid())
+  repositoryId String
+  repository   Repository             @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  ruleType     InternalAccessRuleType
+  pattern      String
+  createdAt    DateTime               @default(now())
+
+  @@unique([repositoryId, ruleType, pattern])
 }
 
 model Document {

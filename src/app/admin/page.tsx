@@ -32,7 +32,7 @@ export default async function AdminPage() {
             </Link>
             <Link href="/admin/documents" className="vb-card transition hover:border-blue-300 dark:hover:border-blue-500/50">
               <h2 className="font-semibold text-slate-950 dark:text-white">Tài liệu</h2>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Upload và quản lý file</p>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Tải lên và quản lý tài liệu</p>
             </Link>
           </>
         )}

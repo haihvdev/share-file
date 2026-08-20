@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { visibleRepositoryWhere } from "@/lib/content-access";
 import { prisma } from "@/lib/prisma";
 import { canManageContent } from "@/lib/permissions";
+import {
+  repositoryListInclude,
+  repositoryManagerWhere,
+} from "@/lib/repositories";
+import { filterVisibleRepositories } from "@/lib/repository-access";
 import { slugify } from "@/lib/utils";
 
 export async function GET(request: Request) {
@@ -14,8 +18,9 @@ export async function GET(request: Request) {
     | "INTERNAL"
     | null;
 
+  const manager = canManageContent(user);
   const where = {
-    ...visibleRepositoryWhere(user),
+    ...repositoryManagerWhere(user),
     ...(visibility === "PUBLIC" || visibility === "INTERNAL"
       ? { visibility }
       : {}),
@@ -23,14 +28,15 @@ export async function GET(request: Request) {
 
   const repos = await prisma.repository.findMany({
     where,
-    include: {
-      _count: { select: { documents: true, shareLinks: true } },
-      owner: { select: { name: true, email: true } },
-    },
+    include: repositoryListInclude,
     orderBy: { updatedAt: "desc" },
   });
 
-  return NextResponse.json(repos);
+  if (manager) {
+    return NextResponse.json(repos);
+  }
+
+  return NextResponse.json(filterVisibleRepositories(repos, user));
 }
 
 export async function POST(request: Request) {
@@ -73,6 +79,7 @@ export async function POST(request: Request) {
       visibility,
       ownerId: session.user.id,
     },
+    include: repositoryListInclude,
   });
 
   return NextResponse.json(repo, { status: 201 });

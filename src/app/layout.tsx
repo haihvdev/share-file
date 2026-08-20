@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Share File — VBDLIS",
-  description: "Hệ thống chia sẻ tài liệu nội bộ và công khai",
+  title: "Hệ thống chia sẻ tài liệu trực tuyến",
+  description: "Văn phòng đăng ký đất đai Bắc Ninh — chia sẻ tài liệu công khai và nội bộ",
   icons: {
     icon: [
       { url: "/vbdlis/appicon.ico", sizes: "any" },

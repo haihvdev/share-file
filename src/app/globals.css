@@ -83,7 +83,7 @@ body {
 }
 
 .doc-viewer table {
-  @apply w-full border-collapse text-sm;
+  @apply min-w-full border-collapse text-sm;
 }
 
 .doc-viewer th,

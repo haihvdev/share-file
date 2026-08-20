@@ -27,7 +27,7 @@ export function UsersList() {
   return (
     <section className="vb-card">
       <h2 className="text-lg font-semibold text-slate-950 dark:text-white">
-        Người dùng đã đăng nhập SSO
+        Người dùng đã đăng nhập
       </h2>
       <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
         Quyền nội bộ được cập nhật tự động khi đăng nhập lại hoặc khi quy tắc
