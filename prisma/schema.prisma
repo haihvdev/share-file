@@ -4,7 +4,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
 }
 
 enum Role {
@@ -153,7 +153,7 @@ model ShareLink {
   updatedAt    DateTime       @updatedAt
 }
 
-/// Fallback log khi không có Elasticsearch / MongoDB
+/// Fallback log khi không có Elasticsearch (lưu trong PostgreSQL)
 model AppEvent {
   id        String   @id @default(cuid())
   level     String

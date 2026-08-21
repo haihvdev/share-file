@@ -1,7 +1,6 @@
 import { Client as ElasticsearchClient } from "@elastic/elasticsearch";
 import { prisma } from "@/lib/prisma";
 import { getInfraConfig } from "./config";
-import { mongoInsertEvent } from "./mongo";
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
@@ -66,19 +65,7 @@ async function writeToElasticsearch(event: LogEvent): Promise<boolean> {
   }
 }
 
-async function writeToMongo(event: LogEvent): Promise<boolean> {
-  return mongoInsertEvent({
-    level: event.level,
-    category: event.category,
-    message: event.message,
-    userId: event.userId,
-    email: event.email,
-    metadata: event.metadata,
-    createdAt: new Date(),
-  });
-}
-
-async function writeToSqlite(event: LogEvent): Promise<void> {
+async function writeToPostgres(event: LogEvent): Promise<void> {
   await prisma.appEvent.create({
     data: {
       level: event.level,
@@ -99,15 +86,10 @@ export async function logEvent(event: LogEvent): Promise<void> {
     if (ok) return;
   }
 
-  if (config.mongo.enabled) {
-    const ok = await writeToMongo(event);
-    if (ok) return;
-  }
-
   try {
-    await writeToSqlite(event);
+    await writeToPostgres(event);
   } catch (error) {
-    console.error("[logEvent] fallback sqlite failed:", error);
+    console.error("[logEvent] Ghi AppEvent vào PostgreSQL thất bại:", error);
   }
 }
 
@@ -124,9 +106,8 @@ export async function elasticsearchPing(): Promise<boolean> {
   }
 }
 
-export function getLoggerBackend(): "elasticsearch" | "mongodb" | "sqlite" {
+export function getLoggerBackend(): "elasticsearch" | "postgres" {
   const config = getInfraConfig();
   if (config.elasticsearch.enabled && !esInitFailed) return "elasticsearch";
-  if (config.mongo.enabled) return "mongodb";
-  return "sqlite";
+  return "postgres";
 }

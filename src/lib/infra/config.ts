@@ -1,12 +1,6 @@
 export type InfraBackend = "remote" | "local";
 
 export interface InfraConfig {
-  mongo: {
-    enabled: boolean;
-    url: string;
-    dbName: string;
-    collection: string;
-  };
   redis: {
     enabled: boolean;
     url: string;
@@ -32,17 +26,10 @@ function hasValue(value?: string): boolean {
 }
 
 export function getInfraConfig(): InfraConfig {
-  const mongoUrl = process.env.MONGODB_URL?.trim() ?? "";
   const redisUrl = process.env.REDIS_URL?.trim() ?? "";
   const esNode = process.env.ELASTICSEARCH_URL?.trim() ?? "";
 
   return {
-    mongo: {
-      enabled: envFlag("MONGODB_ENABLED") || hasValue(mongoUrl),
-      url: mongoUrl,
-      dbName: process.env.MONGODB_DB_NAME?.trim() || "share_file",
-      collection: process.env.MONGODB_COLLECTION?.trim() || "app_events",
-    },
     redis: {
       enabled: envFlag("REDIS_ENABLED") || hasValue(redisUrl),
       url: redisUrl,
@@ -62,10 +49,6 @@ export function getInfraConfig(): InfraConfig {
 export function getInfraStatus() {
   const config = getInfraConfig();
   return {
-    mongo: {
-      backend: config.mongo.enabled ? ("remote" as const) : ("local" as const),
-      configured: config.mongo.enabled,
-    },
     redis: {
       backend: config.redis.enabled ? ("remote" as const) : ("local" as const),
       configured: config.redis.enabled,

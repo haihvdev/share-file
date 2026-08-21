@@ -1,0 +1,75 @@
+# PostgreSQL cluster "pg-share-file" — CloudNativePG (CNPG)
+# Dựa trên spec đang chạy ổn định của pg-keycloak, đã dọn các trường runtime
+# (managedFields, status, annotation Rancher/objectset, resourceVersion, uid...).
+# Các secret pg-share-file-superuser / pg-share-file-appuser sẽ được operator
+# tự sinh (username/password ngẫu nhiên) nếu chưa tồn tại.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg-share-file
+  namespace: database
+  labels:
+    app: share-file
+spec:
+  imageName: ghcr.io/cloudnative-pg/postgresql:18
+
+  # 1 primary + 1 replica là đủ cho DB metadata của share-file
+  # (blob file nằm ở MinIO/S3). Muốn HA ngang pg-keycloak thì đổi thành 3.
+  instances: 2
+
+  postgresUID: 26
+  postgresGID: 26
+
+  bootstrap:
+    initdb:
+      database: share_file
+      owner: share_file
+      secret:
+        name: pg-share-file-appuser
+      encoding: UTF8
+      localeCollate: C
+      localeCType: C
+
+  enableSuperuserAccess: false
+  superuserSecret:
+    name: pg-share-file-superuser
+
+  storage:
+    size: 20Gi
+    storageClass: longhorn
+    resizeInUseVolumes: true
+
+  affinity:
+    podAntiAffinityType: preferred
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+
+  # Rollout image/config bằng switchover để hạn chế gián đoạn
+  primaryUpdateMethod: switchover
+  primaryUpdateStrategy: unsupervised
+
+  postgresql:
+    parameters:
+      # Giới hạn WAL giữ lại bởi replication slot — bảo vệ dung lượng longhorn
+      max_slot_wal_keep_size: 8GB
+      ssl_max_protocol_version: TLSv1.3
+      ssl_min_protocol_version: TLSv1.3
+      wal_keep_size: 512MB
+
+  monitoring:
+    customQueriesConfigMap:
+      - key: queries
+        name: cnpg-default-monitoring
+    disableDefaultQueries: false
+    enablePodMonitor: false
+
+  replicationSlots:
+    highAvailability:
+      enabled: true
+      slotPrefix: _cnpg_
+    synchronizeReplicas:
+      enabled: true
+    updateInterval: 30

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 import {
   getS3Bucket,
   getS3BucketPrefix,
@@ -9,22 +10,26 @@ import {
   getInfraStatus,
   getCacheBackend,
   getLoggerBackend,
-  getMongoBackend,
   elasticsearchPing,
-  mongoPing,
 } from "@/lib/infra";
 
 export async function GET() {
   const status = getInfraStatus();
 
-  const [esOk, mongoOk] = await Promise.all([
+  const [dbOk, esOk] = await Promise.all([
+    prisma
+      .$queryRaw`SELECT 1`
+      .then(() => true)
+      .catch(() => false),
     status.elasticsearch.configured ? elasticsearchPing() : Promise.resolve(false),
-    status.mongo.configured ? mongoPing() : Promise.resolve(false),
   ]);
 
   return NextResponse.json({
-    ok: true,
-    database: "sqlite",
+    ok: dbOk,
+    database: {
+      backend: "postgres",
+      connected: dbOk,
+    },
     cache: {
       backend: getCacheBackend(),
       configured: status.redis.configured,
@@ -34,11 +39,6 @@ export async function GET() {
       elasticsearch: {
         configured: status.elasticsearch.configured,
         connected: esOk,
-      },
-      mongodb: {
-        configured: status.mongo.configured,
-        connected: mongoOk,
-        backend: getMongoBackend(),
       },
     },
     storage: {
