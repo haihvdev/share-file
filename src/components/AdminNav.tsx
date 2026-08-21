@@ -10,6 +10,7 @@ const links = [
   { href: "/admin", label: "Tổng quan", adminOnly: false },
   { href: "/admin/repositories", label: "Kho tài liệu", adminOnly: true },
   { href: "/admin/documents", label: "Tài liệu", adminOnly: true },
+  { href: "/admin/links", label: "Liên kết", adminOnly: true },
   { href: "/admin/access", label: "Phân quyền", adminOnly: true },
 ];
 

@@ -41,3 +41,12 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+
+# database (SQLite cu — da chuyen sang PostgreSQL)
+dev.db
+
+# local agent tooling
+/.agents/
+/.claude/
+/.windsurf/
+skills-lock.json

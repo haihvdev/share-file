@@ -34,12 +34,12 @@ export default async function AdminPage() {
               <h2 className="font-semibold text-slate-950 dark:text-white">Tài liệu</h2>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Tải lên và quản lý tài liệu</p>
             </Link>
+            <Link href="/admin/links" className="vb-card transition hover:border-blue-300 dark:hover:border-blue-500/50">
+              <h2 className="font-semibold text-slate-950 dark:text-white">Liên kết</h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Tạo link chia sẻ tùy chỉnh</p>
+            </Link>
           </>
         )}
-        <Link href="/admin/links" className="vb-card transition hover:border-blue-300 dark:hover:border-blue-500/50">
-          <h2 className="font-semibold text-slate-950 dark:text-white">Liên kết</h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Tạo link chia sẻ tùy chỉnh</p>
-        </Link>
         {isAdmin(session.user) && (
           <Link href="/admin/access" className="vb-card transition hover:border-blue-300 dark:hover:border-blue-500/50">
             <h2 className="font-semibold text-slate-950 dark:text-white">Phân quyền</h2>
