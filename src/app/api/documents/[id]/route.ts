@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import {
+  fetchDocumentDetail,
+  invalidateDocumentData,
+} from "@/lib/data-cache";
 import { canManageContent, canViewDocument } from "@/lib/permissions";
 import { deleteFromS3 } from "@/lib/s3";
 
@@ -12,15 +16,7 @@ export async function GET(
   const user = session?.user ?? null;
   const { id } = await params;
 
-  const document = await prisma.document.findUnique({
-    where: { id },
-    include: {
-      repository: {
-        select: { id: true, name: true, slug: true, visibility: true },
-      },
-      uploader: { select: { name: true, email: true } },
-    },
-  });
+  const document = await fetchDocumentDetail(id);
 
   if (!document) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -59,5 +55,6 @@ export async function DELETE(
   }
 
   await prisma.document.delete({ where: { id } });
+  await invalidateDocumentData(id);
   return NextResponse.json({ ok: true });
 }

@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canManageContent, canViewRepository } from "@/lib/permissions";
+import {
+  invalidateAllShareLinkCache,
+  invalidateRepositoryData,
+} from "@/lib/data-cache";
 import { repositoryShareInclude } from "@/lib/repositories";
 import { slugify } from "@/lib/utils";
 
@@ -99,6 +103,11 @@ export async function PATCH(
     });
   }
 
+  await invalidateRepositoryData();
+  if (slug !== undefined && slug !== repo.slug) {
+    await invalidateAllShareLinkCache();
+  }
+
   return NextResponse.json(updated);
 }
 
@@ -121,5 +130,7 @@ export async function DELETE(
   }
 
   await prisma.repository.delete({ where: { id } });
+  await invalidateRepositoryData();
+  await invalidateAllShareLinkCache();
   return NextResponse.json({ ok: true });
 }

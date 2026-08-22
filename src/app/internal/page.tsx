@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { VisibilityBadge } from "@/components/VisibilityBadge";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { fetchInternalRepositories } from "@/lib/data-cache";
 import { isAdmin, isInternalUser } from "@/lib/permissions";
 
 export default async function InternalPage() {
@@ -16,17 +16,15 @@ export default async function InternalPage() {
         <section className="vb-card text-center">
           <h1 className="text-xl font-bold">Không có quyền truy cập</h1>
           <p className="mt-3 text-sm text-slate-600">Tài khoản chưa được cấp quyền nội bộ.</p>
-          <Link href="/" className="vb-btn-secondary mt-6 inline-flex text-sm">Về trang chủ</Link>
+          <Link href="/" className="vb-btn-secondary mt-6 inline-flex text-sm">
+            Về trang chủ
+          </Link>
         </section>
       </div>
     );
   }
 
-  const repositories = await prisma.repository.findMany({
-    where: { visibility: "INTERNAL" },
-    include: { _count: { select: { documents: true } } },
-    orderBy: { updatedAt: "desc" },
-  });
+  const repositories = await fetchInternalRepositories();
 
   return (
     <div>

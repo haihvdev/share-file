@@ -1,21 +1,12 @@
-import { prisma } from "@/lib/prisma";
+import { fetchRepositoriesSummary } from "@/lib/data-cache";
 import {
   filterVisibleRepositories,
   type RepositoryViewer,
 } from "@/lib/repository-share";
 
-const repositoryIncludeShare = {
-  shareRules: { select: { ruleType: true, pattern: true } },
-} as const;
-
+/** Danh sách kho hiển thị cho user — đọc từ cache Redis, lọc theo quyền */
 export async function fetchVisibleRepositories(user?: RepositoryViewer | null) {
-  const repos = await prisma.repository.findMany({
-    include: {
-      ...repositoryIncludeShare,
-      _count: { select: { documents: true } },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
+  const repos = await fetchRepositoriesSummary();
 
   if (!user) {
     return repos.filter((repo) => repo.visibility === "PUBLIC");

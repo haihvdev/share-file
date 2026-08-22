@@ -1,14 +1,10 @@
 import { RepositoryCard } from "@/components/RepositoryCard";
-import { prisma } from "@/lib/prisma";
+import { fetchPublicRepositories } from "@/lib/data-cache";
 
 export const dynamic = "force-dynamic";
 
 export default async function PublicPage() {
-  const repositories = await prisma.repository.findMany({
-    where: { visibility: "PUBLIC" },
-    include: { _count: { select: { documents: true } } },
-    orderBy: { updatedAt: "desc" },
-  });
+  const repositories = await fetchPublicRepositories();
 
   return (
     <div>

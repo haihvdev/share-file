@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { loadDocumentBuffer } from "@/lib/documents";
 import { resolveFolderPath } from "@/lib/folders";
-import { prisma } from "@/lib/prisma";
+import { fetchRepositoryViewById } from "@/lib/data-cache";
 import { canViewDocument, canViewRepository } from "@/lib/permissions";
 import { sanitizeFileName } from "@/app/api/documents/[id]/download/route";
 
@@ -16,16 +16,7 @@ export async function GET(
   const user = session?.user ?? null;
   const { id } = await params;
 
-  const repo = await prisma.repository.findUnique({
-    where: { id },
-    include: {
-      shareRules: { select: { ruleType: true, pattern: true } },
-      documents: { orderBy: { title: "asc" } },
-      folders: {
-        select: { id: true, name: true, parentId: true, repositoryId: true },
-      },
-    },
-  });
+  const repo = await fetchRepositoryViewById(id);
   if (!repo) {
     return NextResponse.json({ error: "Không tìm thấy kho" }, { status: 404 });
   }

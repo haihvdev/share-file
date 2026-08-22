@@ -7,6 +7,7 @@ import {
   normalizeExternalUrl,
   shareLinkListInclude,
 } from "@/lib/share-links";
+import { invalidateShareLinkSlugs } from "@/lib/data-cache";
 import { slugify } from "@/lib/utils";
 
 export async function GET() {
@@ -123,16 +124,17 @@ export async function POST(request: Request) {
 
   const link = await prisma.shareLink.create({
     data: {
-      ...targetFields,
-      targetType,
-      slug,
       title,
       description,
+      targetType,
+      slug,
       expiresAt,
       creatorId: session.user.id,
+      ...targetFields,
     },
-    include: shareLinkListInclude,
   });
+
+  await invalidateShareLinkSlugs(slug);
 
   return NextResponse.json(link, { status: 201 });
 }

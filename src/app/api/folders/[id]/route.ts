@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { deleteFolderRecursive } from "@/lib/folder-service";
+import { invalidateRepositoryData } from "@/lib/data-cache";
 import { prisma } from "@/lib/prisma";
 import { canManageContent } from "@/lib/permissions";
 import { deleteFromS3 } from "@/lib/s3";
@@ -45,6 +46,7 @@ export async function PATCH(
     where: { id },
     data: { name },
   });
+  await invalidateRepositoryData();
   return NextResponse.json(updated);
 }
 
@@ -67,5 +69,6 @@ export async function DELETE(
   }
 
   await deleteFolderRecursive(id, deleteFromS3);
+  await invalidateRepositoryData();
   return NextResponse.json({ ok: true });
 }

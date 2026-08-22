@@ -3,10 +3,14 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canManageContent } from "@/lib/permissions";
 import {
+  fetchManagerRepositories,
+  invalidateRepositoryData,
+} from "@/lib/data-cache";
+import { filterVisibleRepositories } from "@/lib/repository-access";
+import {
   repositoryListInclude,
   repositoryManagerWhere,
 } from "@/lib/repositories";
-import { filterVisibleRepositories } from "@/lib/repository-access";
 import { slugify } from "@/lib/utils";
 
 export async function GET(request: Request) {
@@ -26,11 +30,10 @@ export async function GET(request: Request) {
       : {}),
   };
 
-  const repos = await prisma.repository.findMany({
-    where,
-    include: repositoryListInclude,
-    orderBy: { updatedAt: "desc" },
-  });
+  const cacheToken = manager
+    ? (visibility ?? "all")
+    : "PUBLIC";
+  const repos = await fetchManagerRepositories(where, cacheToken);
 
   if (manager) {
     return NextResponse.json(repos);
@@ -81,6 +84,8 @@ export async function POST(request: Request) {
     },
     include: repositoryListInclude,
   });
+
+  await invalidateRepositoryData();
 
   return NextResponse.json(repo, { status: 201 });
 }

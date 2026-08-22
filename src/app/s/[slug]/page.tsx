@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { fetchShareLinkBySlug } from "@/lib/data-cache";
 import {
   isShareLinkExpired,
   resolveShareLinkPath,
-  shareLinkListInclude,
 } from "@/lib/share-links";
 
 export default async function ShareLinkRedirectPage({
@@ -14,10 +13,7 @@ export default async function ShareLinkRedirectPage({
 }) {
   const { slug } = await params;
 
-  const link = await prisma.shareLink.findUnique({
-    where: { slug },
-    include: shareLinkListInclude,
-  });
+  const link = await fetchShareLinkBySlug(slug);
 
   if (!link) notFound();
 

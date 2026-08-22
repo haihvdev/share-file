@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { loadDocumentBuffer, renderDocumentContent } from "@/lib/documents";
+import { fetchRenderedDocumentContent } from "@/lib/data-cache";
 import { findDocumentWithRepositoryAccess } from "@/lib/document-access";
 import { canViewDocument } from "@/lib/permissions";
 import { getExtension } from "@/lib/utils";
@@ -23,11 +24,12 @@ export async function GET(
   if (!document.s3Key) {
     return NextResponse.json({ error: "Tài liệu không có nội dung" }, { status: 400 });
   }
+  const s3Key = document.s3Key;
 
-  const buffer = await loadDocumentBuffer(document.s3Key);
   const ext = getExtension(document.fileName ?? "");
 
   if (ext === "pdf") {
+    const buffer = await loadDocumentBuffer(s3Key);
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type": document.mimeType ?? "application/pdf",
@@ -36,15 +38,23 @@ export async function GET(
     });
   }
 
-  const rendered = await renderDocumentContent(buffer, document.fileName ?? "file");
+  // Kết quả render (text/html) tốn S3 + CPU — cache Redis 10 phút,
+  // invalidate khi tài liệu bị xóa; binary không cache.
+  const rendered = await fetchRenderedDocumentContent(id, async () => {
+    const buffer = await loadDocumentBuffer(s3Key);
+    const result = await renderDocumentContent(buffer, document.fileName ?? "file");
+    if (result.type === "binary") return null;
+    return { type: result.type, content: String(result.content) };
+  });
 
-  if (rendered.type === "text") {
-    return NextResponse.json({ text: rendered.content });
-  }
-  if (rendered.type === "html") {
+  if (rendered) {
+    if (rendered.type === "text") {
+      return NextResponse.json({ text: rendered.content });
+    }
     return NextResponse.json({ html: rendered.content });
   }
 
+  const buffer = await loadDocumentBuffer(s3Key);
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": document.mimeType ?? "application/octet-stream",

@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canManageContent } from "@/lib/permissions";
 import { shareLinkListInclude } from "@/lib/share-links";
+import { invalidateShareLinkSlugs } from "@/lib/data-cache";
 import { slugify } from "@/lib/utils";
 
 export async function PATCH(
@@ -81,6 +82,8 @@ export async function PATCH(
     include: shareLinkListInclude,
   });
 
+  await invalidateShareLinkSlugs(link.slug, updated.slug);
+
   return NextResponse.json(updated);
 }
 
@@ -100,6 +103,7 @@ export async function DELETE(
   }
 
   await prisma.shareLink.delete({ where: { id } });
+  await invalidateShareLinkSlugs(link.slug);
 
   return NextResponse.json({ ok: true });
 }

@@ -4,6 +4,7 @@ export {
   cacheSet,
   cacheDel,
   cacheDelPattern,
+  cachedJson,
   getCacheBackend,
 } from "./cache";
 export { logEvent, elasticsearchPing, getLoggerBackend } from "./logger";

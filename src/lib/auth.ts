@@ -5,6 +5,7 @@ import type { Role } from "@/generated/prisma/client";
 import { mergeRole, resolveUserAccess } from "@/lib/access-control";
 import { isSuperAdminEmail } from "@/lib/access-config";
 import { logEvent } from "@/lib/infra";
+import { invalidateUserData } from "@/lib/data-cache";
 import { authConfig } from "@/lib/auth.config";
 
 async function upsertUserFromProfile(profile: {
@@ -30,7 +31,7 @@ async function upsertUserFromProfile(profile: {
       (profile.name && profile.name !== existing.name);
 
     if (needsUpdate) {
-      return prisma.user.update({
+      const updated = await prisma.user.update({
         where: { id: existing.id },
         data: {
           role,
@@ -38,11 +39,13 @@ async function upsertUserFromProfile(profile: {
           name: profile.name ?? existing.name,
         },
       });
+      await invalidateUserData();
+      return updated;
     }
     return existing;
   }
 
-  return prisma.user.create({
+  const created = await prisma.user.create({
     data: {
       keycloakId,
       email,
@@ -51,6 +54,8 @@ async function upsertUserFromProfile(profile: {
       isInternal: access.isInternal,
     },
   });
+  await invalidateUserData();
+  return created;
 }
 
 function isAdminRole(role: Role): boolean {

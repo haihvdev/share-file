@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { invalidateRepositoryData } from "@/lib/data-cache";
 import { canManageContent } from "@/lib/permissions";
 import { repositoryShareInclude } from "@/lib/repositories";
 
@@ -38,6 +39,8 @@ export async function DELETE(
     where: { id },
     include: repositoryShareInclude,
   });
+
+  await invalidateRepositoryData();
 
   return NextResponse.json({
     shareScope: updated?.shareScope,

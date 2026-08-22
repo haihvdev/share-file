@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { visibleDocumentWhere } from "@/lib/content-access";
 import { prisma } from "@/lib/prisma";
-import { canManageContent } from "@/lib/permissions";
+import {
+  fetchDocumentList,
+  invalidateDocumentData,
+} from "@/lib/data-cache";
+import { canManageContent, isInternalUser } from "@/lib/permissions";
 import { buildS3Key, uploadToS3 } from "@/lib/s3";
 import {
   getExtension,
@@ -23,29 +26,11 @@ export async function GET(request: Request) {
     | "INTERNAL"
     | null;
 
-  const where = {
-    ...visibleDocumentWhere(user),
-    ...(repositoryId ? { repositoryId } : {}),
-    ...(visibility === "PUBLIC" || visibility === "INTERNAL"
-      ? { visibility }
-      : {}),
-    ...(folderIdParam === "__root__" || folderIdParam === ""
-      ? { folderId: null }
-      : folderIdParam
-        ? { folderId: folderIdParam }
-        : {}),
-  };
-
-  const documents = await prisma.document.findMany({
-    where,
-    include: {
-      repository: {
-        select: { id: true, name: true, slug: true, visibility: true },
-      },
-      folder: { select: { id: true, name: true, parentId: true } },
-      uploader: { select: { name: true, email: true } },
-    },
-    orderBy: [{ title: "asc" }, { updatedAt: "desc" }],
+  const documents = await fetchDocumentList({
+    scope: user && isInternalUser(user) ? "all" : "public",
+    repositoryId,
+    folderIdParam,
+    visibility,
   });
 
   return NextResponse.json(documents);
@@ -146,6 +131,8 @@ export async function POST(request: Request) {
       uploader: { select: { name: true, email: true } },
     },
   });
+
+  await invalidateDocumentData(document.id);
 
   return NextResponse.json(document, { status: 201 });
 }

@@ -5,6 +5,7 @@ import {
   normalizeEmailPattern,
 } from "@/lib/access-control";
 import { prisma } from "@/lib/prisma";
+import { invalidateRepositoryData } from "@/lib/data-cache";
 import { canManageContent } from "@/lib/permissions";
 import { repositoryShareInclude } from "@/lib/repositories";
 
@@ -74,6 +75,8 @@ export async function POST(
       where: { id },
       include: repositoryShareInclude,
     });
+
+    await invalidateRepositoryData();
 
     return NextResponse.json(
       { rule, shareScope: updated?.shareScope, shareRules: updated?.shareRules },

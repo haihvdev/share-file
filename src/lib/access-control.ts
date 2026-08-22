@@ -6,8 +6,7 @@ import {
 } from "@/lib/access-patterns";
 import { prisma } from "@/lib/prisma";
 import { getAccessConfig, isSuperAdminEmail } from "@/lib/access-config";
-import { cacheDelPattern, cacheGet, cacheSet } from "@/lib/infra";
-
+import { cacheDelPattern, cachedJson } from "@/lib/infra";
 export {
   matchesInternalAccessRule,
   normalizeDomainPattern,
@@ -25,23 +24,14 @@ export interface ResolvedAccess {
   isInternal: boolean;
 }
 
-async function getActiveInternalRules(): Promise<CachedRule[]> {
-  const cached = await cacheGet(RULES_CACHE_KEY);
-  if (cached) {
-    try {
-      return JSON.parse(cached) as CachedRule[];
-    } catch {
-      /* ignore invalid cache */
-    }
-  }
-
-  const rules = await prisma.internalAccessRule.findMany({
-    where: { isActive: true },
-    select: { ruleType: true, pattern: true, isActive: true },
-  });
-
-  await cacheSet(RULES_CACHE_KEY, JSON.stringify(rules), RULES_CACHE_TTL);
-  return rules;
+/** Quy tắc nội bộ đang bật — cache Redis TTL 5 phút, invalidate khi admin thay đổi */
+export async function getActiveInternalRules(): Promise<CachedRule[]> {
+  return cachedJson(RULES_CACHE_KEY, RULES_CACHE_TTL, () =>
+    prisma.internalAccessRule.findMany({
+      where: { isActive: true },
+      select: { ruleType: true, pattern: true, isActive: true },
+    }),
+  );
 }
 
 /** Xóa cache quy tắc sau khi admin thay đổi */
@@ -55,36 +45,29 @@ export async function emailMatchesInternalRules(email: string): Promise<boolean>
   return rules.some((rule) => matchesInternalAccessRule(email, rule));
 }
 
-/** Xác định role và quyền nội bộ sau SSO */
+/** Xác định role và quyền nội bộ sau SSO — cache Redis TTL 2 phút theo email */
 export async function resolveUserAccess(email: string): Promise<ResolvedAccess> {
   const normalizedEmail = email.trim().toLowerCase();
-  const cacheKey = `access:email:${normalizedEmail}`;
 
-  const cached = await cacheGet(cacheKey);
-  if (cached) {
-    try {
-      return JSON.parse(cached) as ResolvedAccess;
-    } catch {
-      /* ignore invalid cache */
-    }
-  }
+  return cachedJson(
+    `access:email:${normalizedEmail}`,
+    EMAIL_ACCESS_CACHE_TTL,
+    async () => {
+      const config = getAccessConfig();
 
-  const config = getAccessConfig();
-  let access: ResolvedAccess;
+      if (isSuperAdminEmail(normalizedEmail)) {
+        return { role: "SUPER_ADMIN", isInternal: true };
+      }
+      if (config.adminEmails.includes(normalizedEmail)) {
+        return { role: "ADMIN", isInternal: true };
+      }
 
-  if (isSuperAdminEmail(normalizedEmail)) {
-    access = { role: "SUPER_ADMIN", isInternal: true };
-  } else if (config.adminEmails.includes(normalizedEmail)) {
-    access = { role: "ADMIN", isInternal: true };
-  } else {
-    const hasInternalRule = await emailMatchesInternalRules(normalizedEmail);
-    access = hasInternalRule
-      ? { role: "USER", isInternal: true }
-      : { role: "USER", isInternal: false };
-  }
-
-  await cacheSet(cacheKey, JSON.stringify(access), EMAIL_ACCESS_CACHE_TTL);
-  return access;
+      const hasInternalRule = await emailMatchesInternalRules(normalizedEmail);
+      return hasInternalRule
+        ? { role: "USER", isInternal: true }
+        : { role: "USER", isInternal: false };
+    },
+  );
 }
 
 /** Giữ role cao hơn khi user đã được nâng quyền thủ công trong DB */

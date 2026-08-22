@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { ensureFolderPaths } from "@/lib/folder-service";
+import { invalidateRepositoryData } from "@/lib/data-cache";
 import { prisma } from "@/lib/prisma";
 import { canManageContent } from "@/lib/permissions";
 
@@ -36,5 +37,6 @@ export async function POST(
   }
 
   const map = await ensureFolderPaths(id, paths, rootParentId);
+  await invalidateRepositoryData();
   return NextResponse.json({ folderMap: map });
 }

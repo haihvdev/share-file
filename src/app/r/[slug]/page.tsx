@@ -5,7 +5,7 @@ import { ShareLinkButton } from "@/components/ShareLinkButton";
 import { VisibilityBadge } from "@/components/VisibilityBadge";
 import { auth } from "@/lib/auth";
 import { buildFolderTree } from "@/lib/folders";
-import { prisma } from "@/lib/prisma";
+import { fetchRepositoryViewBySlug } from "@/lib/data-cache";
 import { canViewDocument, canViewRepository } from "@/lib/permissions";
 
 export default async function RepositoryPage({
@@ -20,17 +20,7 @@ export default async function RepositoryPage({
   const session = await auth();
   const user = session?.user ?? null;
 
-  const repo = await prisma.repository.findUnique({
-    where: { slug },
-    include: {
-      shareRules: { select: { ruleType: true, pattern: true } },
-      documents: { orderBy: { title: "asc" } },
-      folders: {
-        select: { id: true, name: true, parentId: true, repositoryId: true },
-        orderBy: { name: "asc" },
-      },
-    },
-  });
+  const repo = await fetchRepositoryViewBySlug(slug);
 
   if (!repo || !canViewRepository(repo, user)) notFound();
 
